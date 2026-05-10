@@ -5,9 +5,12 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  View
+  View,
+  Modal,
+  Pressable
 } from 'react-native';
 import { PieChart } from 'react-native-chart-kit';
+import ChatBotComponent from '@/components/chat-bot';
 
 type Prise = {
   id: string;
@@ -20,6 +23,7 @@ type Prise = {
 export default function HistoriqueScreen() {
   const [prises, setPrises] = useState<Prise[]>([]);
   const [filtre, setFiltre] = useState<'tous' | 'pris' | 'oublie'>('tous');
+  const [chatModalVisible, setChatModalVisible] = useState(false);
 
   useEffect(() => {
     fetch('https://smartpill-backend-production.up.railway.app/api/historique')
@@ -128,6 +132,30 @@ export default function HistoriqueScreen() {
           </View>
         ))}
       </ScrollView>
+
+      {/* Floating Chat Button */}
+      <TouchableOpacity
+        style={styles.floatingButton}
+        onPress={() => setChatModalVisible(true)}>
+        <Text style={styles.floatingButtonText}>💬</Text>
+      </TouchableOpacity>
+
+      {/* Chat Modal */}
+      <Modal
+        animationType="slide"
+        transparent={false}
+        visible={chatModalVisible}
+        onRequestClose={() => setChatModalVisible(false)}>
+        <SafeAreaView style={styles.modalContainer}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>🤖 Smart Assistant</Text>
+            <TouchableOpacity onPress={() => setChatModalVisible(false)}>
+              <Text style={styles.closeButton}>✕</Text>
+            </TouchableOpacity>
+          </View>
+          <ChatBotComponent />
+        </SafeAreaView>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -154,4 +182,34 @@ const styles = StyleSheet.create({
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
   date: { fontSize: 13, color: '#888', marginTop: 6 },
   remarque: { fontSize: 13, color: '#888', marginTop: 4 },
+  floatingButton: {
+    position: 'absolute',
+    bottom: 30,
+    right: 30,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: '#2196F3',
+    justifyContent: 'center',
+    alignItems: 'center',
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3,
+  },
+  floatingButtonText: { fontSize: 28 },
+  modalContainer: { flex: 1, backgroundColor: '#f5f5f5' },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    backgroundColor: '#2196F3',
+    borderBottomWidth: 1,
+    borderBottomColor: '#ddd',
+  },
+  modalTitle: { fontSize: 20, fontWeight: 'bold', color: '#fff' },
+  closeButton: { fontSize: 28, color: '#fff', fontWeight: 'bold' },
 });
