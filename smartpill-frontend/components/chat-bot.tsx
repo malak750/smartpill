@@ -18,6 +18,9 @@ interface Message {
   timestamp: Date;
 }
 
+const GEMINI_API_KEY = 'AIzaSyAmSJKO4wq5EIvVuUQKHrhyGzqJAGQMPb8';
+const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent';
+
 export default function ChatBotComponent() {
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -36,12 +39,13 @@ export default function ChatBotComponent() {
   }, [messages]);
 
   const sendMessage = async () => {
-    if (inputText.trim() === '') return;
+    const trimmed = inputText.trim();
+    if (trimmed === '') return;
 
     // Add user message
     const userMessage: Message = {
       id: Date.now().toString(),
-      text: inputText,
+      text: trimmed,
       sender: 'user',
       timestamp: new Date(),
     };
@@ -51,37 +55,46 @@ export default function ChatBotComponent() {
     setLoading(true);
 
     try {
-      const response = await fetch('http://localhost:8080/api/chatbot/chat', {
+      const response = await fetch(`${GEMINI_API_URL}?key=${GEMINI_API_KEY}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ message: inputText }),
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                {
+                  text: trimmed,
+                },
+              ],
+            },
+          ],
+        }),
       });
 
       const data = await response.json();
 
-      if (data.success) {
-        const botMessage: Message = {
-          id: (Date.now() + 1).toString(),
-          text: data.response,
-          sender: 'bot',
-          timestamp: new Date(),
-        };
-        setMessages((prev) => [...prev, botMessage]);
-      } else {
-        const errorMessage: Message = {
-          id: (Date.now() + 1).toString(),
-          text: `Error: ${data.error || 'Failed to get response'}`,
-          sender: 'bot',
-          timestamp: new Date(),
-        };
-        setMessages((prev) => [...prev, errorMessage]);
+      let botReply = 'Unable to get a response from Gemini.';
+
+      if (data.candidates && data.candidates[0] && data.candidates[0].content) {
+        const parts = data.candidates[0].content.parts;
+        if (parts && parts[0] && parts[0].text) {
+          botReply = parts[0].text;
+        }
       }
+
+      const botMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        text: botReply,
+        sender: 'bot',
+        timestamp: new Date(),
+      };
+      setMessages((prev) => [...prev, botMessage]);
     } catch (error) {
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
-        text: 'Error: Could not connect to chatbot service',
+        text: 'Error: Could not connect to Gemini API',
         sender: 'bot',
         timestamp: new Date(),
       };
